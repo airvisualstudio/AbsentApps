@@ -8,6 +8,9 @@ appPackage/build
 node_modules/
 
 # misc
+dist/
+lib/
+lib-amd/
 .env
 .deployment
 .DS_Store

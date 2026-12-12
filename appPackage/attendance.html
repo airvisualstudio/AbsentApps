@@ -158,9 +158,11 @@
           <p id="event-details">Belum ada daftar kehadiran.</p>
         </div>
         <div class="actions">
+          <button id="insert-excel" type="button" disabled>Simpan ke Excel</button>
           <button id="download" class="secondary" type="button" disabled>Unduh CSV</button>
         </div>
       </div>
+      <p id="excel-message" class="hint" role="status" aria-live="polite"></p>
       <div id="summary" class="summary" aria-live="polite"></div>
       <div class="table-wrap">
         <table>
@@ -174,9 +176,10 @@
       </div>
     </section>
 
-    <footer>Data hanya tersimpan di halaman ini. Unduh CSV untuk menyimpan salinannya.</footer>
+    <footer>Data hanya tersimpan di halaman ini sampai disimpan ke workbook atau diunduh sebagai CSV.</footer>
   </main>
 
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
   <script>
     (() => {
       const eventName = document.getElementById("event-name");
@@ -187,8 +190,23 @@
       const eventDetails = document.getElementById("event-details");
       const message = document.getElementById("form-message");
       const downloadButton = document.getElementById("download");
+      const insertExcelButton = document.getElementById("insert-excel");
+      const excelMessage = document.getElementById("excel-message");
       const statuses = ["Belum ditandai", "Hadir", "Izin", "Alpa"];
       let attendees = [];
+      let isExcelHost = false;
+
+      if (window.Office && typeof Office.onReady === "function") {
+        Office.onReady((info) => {
+          isExcelHost = info.host === Office.HostType.Excel;
+          insertExcelButton.disabled = !isExcelHost || attendees.length === 0;
+          excelMessage.textContent = isExcelHost
+            ? "Terhubung dengan Excel. Buat daftar, lalu simpan ke workbook."
+            : "Buka halaman ini sebagai add-in Excel untuk menyimpan langsung ke workbook.";
+        });
+      } else {
+        excelMessage.textContent = "Buka halaman ini sebagai add-in Excel untuk menyimpan langsung ke workbook.";
+      }
 
       function renderEventDetails() {
         const dateLabel = eventDate.value
@@ -253,6 +271,7 @@
 
         renderEventDetails();
         downloadButton.disabled = false;
+        insertExcelButton.disabled = !isExcelHost;
         renderSummary();
       }
 
@@ -281,6 +300,38 @@
         attendees = names.map((name) => ({ name, status: statuses[0] }));
         message.textContent = names.length + " peserta berhasil ditambahkan.";
         render();
+      });
+
+      insertExcelButton.addEventListener("click", async () => {
+        if (!isExcelHost || attendees.length === 0) return;
+
+        insertExcelButton.disabled = true;
+        excelMessage.textContent = "Menyimpan rekap ke workbook...";
+        try {
+          await Excel.run(async (context) => {
+            const rows = [
+              ["Nama kegiatan", eventName.value.trim() || "Kegiatan tanpa nama", ""],
+              ["Tanggal", eventDate.value || "", ""],
+              ["", "", ""],
+              ["No.", "Nama", "Status kehadiran"],
+              ...attendees.map((attendee, index) => [index + 1, attendee.name, attendee.status])
+            ];
+            const worksheet = context.workbook.worksheets.add();
+            worksheet.getRangeByIndexes(0, 0, rows.length, 3).values = rows;
+            const table = worksheet.tables.add("A4:C" + rows.length, true);
+            table.style = "TableStyleMedium2";
+            worksheet.getRange("A1:A2").format.font.bold = true;
+            worksheet.getUsedRange().format.autofitColumns();
+            worksheet.activate();
+            await context.sync();
+          });
+          excelMessage.textContent = "Rekap berhasil disimpan ke sheet baru di workbook.";
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : String(error);
+          excelMessage.textContent = "Tidak dapat menyimpan rekap ke Excel: " + errorMessage;
+        } finally {
+          insertExcelButton.disabled = !isExcelHost || attendees.length === 0;
+        }
       });
 
       downloadButton.addEventListener("click", () => {
