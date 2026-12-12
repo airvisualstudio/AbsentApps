@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f4">
+  <title>Rekap Kehadiran</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #202a24;
+      background: #f5f7f4;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body { margin: 0; min-width: 320px; }
+
+    main {
+      width: min(100% - 32px, 920px);
+      margin: 40px auto;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: #38745b;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    h1 { margin: 0; font-size: clamp(28px, 5vw, 38px); }
+    .intro { margin: 10px 0 26px; color: #59645d; }
+
+    .panel {
+      margin-bottom: 18px;
+      padding: 22px;
+      border: 1px solid #e1e7e1;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 2px 8px #1833230a;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 220px;
+      gap: 16px;
+      align-items: end;
+    }
+
+    label { display: block; margin-bottom: 7px; font-size: 14px; font-weight: 600; }
+
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid #b9c5bb;
+      border-radius: 7px;
+      background: #fff;
+      color: inherit;
+      font: inherit;
+    }
+
+    input, select { min-height: 42px; padding: 8px 10px; }
+    textarea { min-height: 148px; padding: 11px; resize: vertical; }
+    input:focus, textarea:focus, select:focus, button:focus-visible {
+      outline: 3px solid #83bca0;
+      outline-offset: 2px;
+    }
+
+    .field + .field { margin-top: 17px; }
+    .hint { margin: 7px 0 0; color: #657069; font-size: 13px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+    button {
+      min-height: 40px;
+      padding: 9px 15px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: #176b4a;
+      color: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 600;
+    }
+
+    button:hover:not(:disabled) { background: #10583c; }
+    button.secondary { border-color: #b9c5bb; background: #fff; color: #26372c; }
+    button.secondary:hover:not(:disabled) { background: #f1f5f1; }
+    button:disabled { cursor: not-allowed; opacity: .5; }
+
+    .message { min-height: 20px; margin: 12px 0 0; color: #a4262c; font-size: 14px; }
+    .roster-heading { display: flex; justify-content: space-between; gap: 14px; align-items: start; }
+    .roster-heading h2 { margin: 0; font-size: 20px; }
+    .roster-heading p { margin: 5px 0 0; color: #657069; font-size: 14px; }
+    .summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
+
+    .badge {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #eef4ef;
+      color: #2f4738;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 11px 10px; border-bottom: 1px solid #e6ebe6; }
+    th { color: #536057; font-size: 13px; font-weight: 600; }
+    td select { min-width: 145px; }
+    .empty { padding: 25px 10px; color: #657069; text-align: center; }
+    footer { padding: 8px 2px; color: #657069; font-size: 12px; }
+
+    @media (max-width: 620px) {
+      main { margin: 24px auto; }
+      .panel { padding: 17px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .roster-heading { display: block; }
+      .roster-heading .actions { margin-top: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">Alat sederhana untuk rapat dan acara</p>
+    <h1>Rekap Kehadiran</h1>
+    <p class="intro">Buat daftar peserta, tandai kehadiran, lalu unduh rekap untuk disimpan atau dibagikan.</p>
+
+    <section class="panel" aria-labelledby="form-title">
+      <h2 id="form-title">Buat daftar</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label for="event-name">Nama kegiatan</label>
+          <input id="event-name" name="event-name" type="text" maxlength="100" placeholder="Contoh: Rapat Tim Mingguan">
+        </div>
+        <div class="field">
+          <label for="event-date">Tanggal</label>
+          <input id="event-date" name="event-date" type="date">
+        </div>
+      </div>
+      <div class="field">
+        <label for="attendees">Nama peserta</label>
+        <textarea id="attendees" name="attendees" placeholder="Satu nama per baris&#10;Contoh:&#10;Ayu&#10;Budi&#10;Citra"></textarea>
+        <p class="hint">Tempel atau ketik nama peserta, satu nama pada setiap baris.</p>
+      </div>
+      <div class="actions">
+        <button id="generate" type="button">Buat daftar kehadiran</button>
+      </div>
+      <p id="form-message" class="message" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="roster-title">
+      <div class="roster-heading">
+        <div>
+          <h2 id="roster-title">Daftar peserta</h2>
+          <p id="event-details">Belum ada daftar kehadiran.</p>
+        </div>
+        <div class="actions">
+          <button id="download" class="secondary" type="button" disabled>Unduh CSV</button>
+        </div>
+      </div>
+      <div id="summary" class="summary" aria-live="polite"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">No.</th><th scope="col">Nama</th><th scope="col">Status kehadiran</th></tr>
+          </thead>
+          <tbody id="attendee-list">
+            <tr><td class="empty" colspan="3">Daftar kehadiran akan muncul di sini.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>Data hanya tersimpan di halaman ini. Unduh CSV untuk menyimpan salinannya.</footer>
+  </main>
+
+  <script>
+    (() => {
+      const eventName = document.getElementById("event-name");
+      const eventDate = document.getElementById("event-date");
+      const attendeeInput = document.getElementById("attendees");
+      const attendeeList = document.getElementById("attendee-list");
+      const summary = document.getElementById("summary");
+      const eventDetails = document.getElementById("event-details");
+      const message = document.getElementById("form-message");
+      const downloadButton = document.getElementById("download");
+      const statuses = ["Belum ditandai", "Hadir", "Izin", "Alpa"];
+      let attendees = [];
+
+      function renderEventDetails() {
+        const dateLabel = eventDate.value
+          ? new Intl.DateTimeFormat("id-ID", { dateStyle: "long" }).format(new Date(eventDate.value + "T00:00:00"))
+          : "Tanggal belum diisi";
+        eventDetails.textContent = (eventName.value.trim() || "Kegiatan tanpa nama") + " · " + dateLabel;
+      }
+
+      const today = new Date();
+      eventDate.value = [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, "0"),
+        String(today.getDate()).padStart(2, "0")
+      ].join("-");
+      eventName.addEventListener("input", () => {
+        if (attendees.length > 0) renderEventDetails();
+      });
+      eventDate.addEventListener("change", () => {
+        if (attendees.length > 0) renderEventDetails();
+      });
+
+      function escapeCsv(value) {
+        let safeValue = String(value);
+        if (/^[=+\-@\t\r]/.test(safeValue)) safeValue = "'" + safeValue;
+        return '"' + safeValue.replace(/"/g, '""') + '"';
+      }
+
+      function render() {
+        if (attendees.length === 0) {
+          attendeeList.innerHTML = '<tr><td class="empty" colspan="3">Daftar kehadiran akan muncul di sini.</td></tr>';
+          summary.replaceChildren();
+          eventDetails.textContent = "Belum ada daftar kehadiran.";
+          downloadButton.disabled = true;
+          return;
+        }
+
+        attendeeList.replaceChildren();
+        attendees.forEach((attendee, index) => {
+          const row = document.createElement("tr");
+          const numberCell = document.createElement("td");
+          const nameCell = document.createElement("td");
+          const statusCell = document.createElement("td");
+          const select = document.createElement("select");
+          numberCell.textContent = String(index + 1);
+          nameCell.textContent = attendee.name;
+          select.setAttribute("aria-label", "Status kehadiran " + attendee.name);
+          statuses.forEach((status) => {
+            const option = document.createElement("option");
+            option.value = status;
+            option.textContent = status;
+            select.append(option);
+          });
+          select.value = attendee.status;
+          select.addEventListener("change", () => {
+            attendee.status = select.value;
+            renderSummary();
+          });
+          statusCell.append(select);
+          row.append(numberCell, nameCell, statusCell);
+          attendeeList.append(row);
+        });
+
+        renderEventDetails();
+        downloadButton.disabled = false;
+        renderSummary();
+      }
+
+      function renderSummary() {
+        const counts = statuses.reduce((result, status) => {
+          result[status] = attendees.filter((attendee) => attendee.status === status).length;
+          return result;
+        }, {});
+        summary.replaceChildren();
+        [statuses[1], statuses[2], statuses[3], statuses[0]].forEach((status) => {
+          const badge = document.createElement("span");
+          badge.className = "badge";
+          badge.textContent = status + ": " + counts[status];
+          summary.append(badge);
+        });
+      }
+
+      document.getElementById("generate").addEventListener("click", () => {
+        const names = attendeeInput.value.split(/\r?\n/).map((name) => name.trim()).filter(Boolean);
+        if (names.length === 0) {
+          message.textContent = "Masukkan setidaknya satu nama peserta.";
+          attendeeInput.focus();
+          return;
+        }
+
+        attendees = names.map((name) => ({ name, status: statuses[0] }));
+        message.textContent = names.length + " peserta berhasil ditambahkan.";
+        render();
+      });
+
+      downloadButton.addEventListener("click", () => {
+        if (attendees.length === 0) return;
+        const rows = [
+          ["Nama kegiatan", eventName.value.trim() || "Kegiatan tanpa nama"],
+          ["Tanggal", eventDate.value],
+          [],
+          ["No.", "Nama", "Status kehadiran"],
+          ...attendees.map((attendee, index) => [index + 1, attendee.name, attendee.status])
+        ];
+        const csv = "\uFEFF" + rows.map((row) => row.map(escapeCsv).join(",")).join("\r\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        const safeName = (eventName.value.trim() || "rekap-kehadiran")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "")
+          .slice(0, 60) || "rekap-kehadiran";
+        link.href = url;
+        link.download = safeName + "-" + (eventDate.value || "tanggal") + ".csv";
+        link.hidden = true;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+    })();
+  </script>
+</body>
+</html>
